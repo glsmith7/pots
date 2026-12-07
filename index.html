@@ -19,7 +19,9 @@ tbody th {white-space:nowrap}
 #measurements td {width:16%}
 #measurements td:last-child {width:36%}
 .symptom-cell {min-width:10rem;overflow-wrap:anywhere}
-#measurements input {min-width:4rem;padding:5px 7px}
+#measurements table input {min-width:4rem;padding:5px 7px}
+.intake-check {display:flex;align-items:baseline;gap:.5rem;margin:0 0 12px}
+#intake-confirmed {width:auto;margin:0;flex:none;accent-color:#075e59}
 #measurements input:invalid {border-color:#a01e1e}
 #result-table {min-width:760px}
 #result-table th:nth-child(5),#result-table td:nth-child(5) {border-left:2px solid #cad8dc}
@@ -34,7 +36,7 @@ tbody th {white-space:nowrap}
 .stopwatch button {padding:5px 10px}
 </style>
 <script defer src="../common-calc-files/v1/navigation.js"></script>
-<script defer src="./calculator.js?v=2238b86"></script>
+<script defer src="./calculator.js?v=1c6b3be"></script>
 </head>
 <body>
 <div class="calculator-shell">
@@ -61,6 +63,7 @@ tbody th {white-space:nowrap}
 <div class="measurement-layout">
 <form id="measurements" class="card" autocomplete="off">
 <h2 id="measurements-title">Measurements</h2>
+<label class="intake-check"><input type="checkbox" id="intake-confirmed"><span>Confirm the patient has had no caffeine, beta-blockers, ADHD meds, or other stimulants.</span></label>
 <div class="table-scroll" tabindex="0" role="region" aria-labelledby="measurements-title">
 <table aria-labelledby="measurements-title">
 <thead><tr><th scope="col">Position or time</th><th scope="col">Systolic BP<small>mmHg</small></th><th scope="col">Diastolic BP<small>mmHg</small></th><th scope="col">Heart rate<small>bpm</small></th><th scope="col">Symptoms</th></tr></thead>
@@ -91,12 +94,13 @@ tbody th {white-space:nowrap}
 <tbody></tbody>
 </table>
 </div>
+<p id="intake-result" aria-live="polite" hidden><span>Use of caffeine, beta-blockers, ADHD meds, or other stimulants has <em>not</em> been checked.</span><span hidden>Confirmed that patient has NOT had caffeine, beta-blockers, ADHD meds, or other stimulants</span></p>
 <p class="hint">Δ is the reading minus the first available value in that column, read from Supine down to 10 min. An em dash marks a missing value.</p>
 <p class="hint" id="copy-status" role="status"></p>
 </section>
 </div>
 <footer><p>Measurements are processed on this device. The page does not save or transmit your entries.</p>
-<p class="last-updated">Last updated <time datetime="2026-12-07T05:41:39.735Z">Dec 6, 2026, 22:41 MST</time></p></footer>
+<p class="last-updated">Last updated <time datetime="2026-12-07T05:45:38.224Z">Dec 6, 2026, 22:45 MST</time></p></footer>
 </main>
 </div>
 </body>

@@ -67,7 +67,9 @@ copy.addEventListener("click",() => {
     notes.textContent = /^[=+@-]/.test(text) ? "'" + text : text;
   }
   const plain = [...rich.rows].map((row,index) => [...row.cells]
-    .map(cell => index === 0 ? cell.innerText.replace(/\s+/g," ") : cell.textContent)
+    .map((cell,column) => index === 0
+      ? resultTable.rows[0].cells[column].innerText.replace(/\s+/g," ")
+      : cell.textContent)
     .join("\t")).join("\r\n");
   for (const cell of rich.querySelectorAll("th,td")) {
     cell.style.cssText = "padding:4px 8px;border:1px solid #cad8dc;text-align:left";

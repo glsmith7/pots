@@ -76,3 +76,47 @@ copy.addEventListener("click",() => {
   status.textContent = copied ? "Table copied." : "Clipboard access was blocked.";
 });
 render();
+
+function setupTimer() {
+  const display = document.getElementById("elapsed-time");
+  if (!display) return;
+  const toggle = document.getElementById("timer-toggle");
+  const reset = document.getElementById("timer-reset");
+  let elapsed = 0;
+  let startedAt = null;
+  let interval = null;
+
+  function update() {
+    const running = startedAt === null ? 0 : performance.now() - startedAt;
+    const seconds = Math.floor((elapsed + running) / 1000);
+    const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+    display.textContent = minutes + ":" + String(seconds % 60).padStart(2, "0");
+  }
+
+  function stop() {
+    if (startedAt !== null) elapsed += performance.now() - startedAt;
+    startedAt = null;
+    clearInterval(interval);
+    interval = null;
+    toggle.textContent = "Start";
+  }
+
+  toggle.addEventListener("click", () => {
+    if (startedAt === null) {
+      startedAt = performance.now();
+      interval = setInterval(update, 100);
+      toggle.textContent = "Pause";
+    } else {
+      stop();
+    }
+    update();
+  });
+
+  reset.addEventListener("click", () => {
+    stop();
+    elapsed = 0;
+    update();
+  });
+}
+
+setupTimer();

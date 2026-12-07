@@ -5,6 +5,13 @@ const resultTable = document.getElementById("result-table");
 const copy = document.getElementById("copy-table");
 const copyText = document.getElementById("copy-text");
 const status = document.getElementById("copy-status");
+const intakeConfirmed = document.getElementById("intake-confirmed");
+const intakeResult = document.getElementById("intake-result");
+const intakeMessages = intakeResult?.children;
+
+function currentIntakeMessage() {
+  return intakeMessages?.[intakeConfirmed?.checked ? 1 : 0];
+}
 
 function calculateRows(rows) {
   const baseline = [null,null,null];
@@ -54,6 +61,11 @@ function render() {
     return tr;
   }));
   resultTable.hidden = !results.length;
+  if (intakeResult) {
+    const message = currentIntakeMessage();
+    for (const item of intakeMessages) item.hidden = item !== message;
+    intakeResult.hidden = !results.length;
+  }
   document.getElementById("empty").hidden = !!results.length;
   copy.disabled = !results.length;
   if (copyText) copyText.disabled = !results.length;
@@ -73,15 +85,21 @@ function copyTable() {
       ? resultTable.rows[0].cells[column].innerText.replace(/\s+/g," ")
       : cell.textContent)
     .join("\t")).join("\r\n");
+  const message = currentIntakeMessage();
+  if (message) {
+    const note = rich.createTFoot().insertRow().insertCell();
+    note.colSpan = rich.rows[0].cells.length;
+    note.innerHTML = message.innerHTML;
+  }
   for (const cell of rich.querySelectorAll("th,td")) {
     cell.style.cssText = "padding:4px 8px;border:1px solid #cad8dc;text-align:left";
   }
-  writeClipboard(plain, rich.outerHTML, "Excel table copied.");
+  writeClipboard(appendIntakeMessage(plain), rich.outerHTML, "Excel table copied.");
 }
 
 const textHeadings = [
-  "Position", "Sys BP mmHg", "Dia BP mmHg", "HR bpm",
-  "Δ Sys BP mmHg", "Δ Dia BP mmHg", "Δ HR bpm", "Symptoms"
+  "Position", "Sys BP", "Dia BP", "HR",
+  "Δ Sys BP", "Δ Dia BP", "Δ HR", "Symptoms"
 ];
 
 function alignTextRows(rows) {
@@ -92,10 +110,15 @@ function alignTextRows(rows) {
   ).join("  ")).join("\r\n");
 }
 
+function appendIntakeMessage(plain) {
+  const message = currentIntakeMessage();
+  return message ? plain + "\r\n" + message.textContent : plain;
+}
+
 async function copyAlignedText() {
   const rows = [textHeadings, ...[...resultTable.tBodies[0].rows].map(row =>
     [...row.cells].map(cell => cell.textContent.replace(/\s+/g, " ").trim()))];
-  const plain = alignTextRows(rows);
+  const plain = appendIntakeMessage(alignTextRows(rows));
   const message = "Aligned text copied.";
   try {
     await navigator.clipboard.writeText(plain);

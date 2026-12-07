@@ -26,9 +26,12 @@ tbody th {white-space:nowrap}
   .card {padding:12px}
   th,td {padding-inline:4px}
 }
+.stopwatch {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+#elapsed-time {min-width:4.2ch;font-size:1.3rem;font-weight:700;color:#075e59;font-variant-numeric:tabular-nums}
+.stopwatch button {padding:5px 10px}
 </style>
 <script defer src="../common-calc-files/v1/navigation.js"></script>
-<script defer src="./calculator.js?v=a2fbb57"></script>
+<script defer src="./calculator.js?v=28635dc"></script>
 </head>
 <body>
 <div class="calculator-shell">
@@ -43,7 +46,14 @@ tbody th {white-space:nowrap}
   </ul>
 </nav>
 <main>
-<header><h1>Serial blood pressure and heart rate tabulation.</h1><p>Record sequential measurements and compare them with the first available reading.</p></header>
+<header><h1>Serial blood pressure and heart rate tabulation.</h1><p>Record sequential measurements and compare them with the first available reading.</p>
+<div class="stopwatch" role="group" aria-label="Stopwatch">
+  <span id="timer-label">Elapsed time</span>
+  <span id="elapsed-time" role="timer" aria-labelledby="timer-label">00:00</span>
+  <button type="button" id="timer-toggle">Start</button>
+  <button type="button" id="timer-reset">Reset</button>
+</div>
+</header>
 <noscript><p>Enable JavaScript to generate the results table locally.</p></noscript>
 <div class="measurement-layout">
 <form id="measurements" class="card" autocomplete="off">
@@ -83,7 +93,7 @@ tbody th {white-space:nowrap}
 </section>
 </div>
 <footer><p>Measurements are processed on this device. The page does not save or transmit your entries.</p>
-<p class="last-updated">Last updated <time datetime="2026-12-07T05:26:57.927Z">Dec 6, 2026, 22:26 MST</time></p></footer>
+<p class="last-updated">Last updated <time datetime="2026-12-07T05:31:50.802Z">Dec 6, 2026, 22:31 MST</time></p></footer>
 </main>
 </div>
 </body>

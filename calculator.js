@@ -3,6 +3,7 @@ const form = document.getElementById("measurements");
 const inputRows = [...form.querySelectorAll("tbody tr")];
 const resultTable = document.getElementById("result-table");
 const copy = document.getElementById("copy-table");
+const copyText = document.getElementById("copy-text");
 const status = document.getElementById("copy-status");
 
 function calculateRows(rows) {
@@ -55,12 +56,13 @@ function render() {
   resultTable.hidden = !results.length;
   document.getElementById("empty").hidden = !!results.length;
   copy.disabled = !results.length;
+  if (copyText) copyText.disabled = !results.length;
 }
 
 form.addEventListener("input",render);
 form.addEventListener("submit",event => event.preventDefault());
 form.addEventListener("reset",() => queueMicrotask(render));
-copy.addEventListener("click",() => {
+function copyTable() {
   const rich = resultTable.cloneNode(true);
   for (const notes of rich.querySelectorAll(".symptom-cell")) {
     const text = notes.textContent.replace(/\s+/g, " ").trim();
@@ -74,10 +76,32 @@ copy.addEventListener("click",() => {
   for (const cell of rich.querySelectorAll("th,td")) {
     cell.style.cssText = "padding:4px 8px;border:1px solid #cad8dc;text-align:left";
   }
+  writeClipboard(plain, rich.outerHTML);
+}
+
+function alignTextRows(rows) {
+  const widths = rows[0].slice(0, -1).map((_, column) =>
+    Math.max(...rows.map(row => row[column].length)));
+  return rows.map((row, rowIndex) => row.map((value, column) => {
+    if (column === row.length - 1) return value;
+    return rowIndex === 0 || column === 0
+      ? value.padEnd(widths[column])
+      : value.padStart(widths[column]);
+  }).join("  ")).join("\r\n");
+}
+
+function copyAlignedText() {
+  const rows = [...resultTable.rows].map((row,index) => [...row.cells].map(cell =>
+    (index === 0 ? cell.firstChild.textContent : cell.textContent).replace(/\s+/g," ").trim()));
+  writeClipboard(alignTextRows(rows));
+}
+
+function writeClipboard(plain, html) {
   let copied = false;
   function handleCopy(event) {
+    if (!event.clipboardData) return;
     event.clipboardData.setData("text/plain",plain);
-    event.clipboardData.setData("text/html",rich.outerHTML);
+    if (html) event.clipboardData.setData("text/html",html);
     event.preventDefault();
     copied = true;
   }
@@ -86,7 +110,10 @@ copy.addEventListener("click",() => {
   catch { /* The browser can block clipboard access. */ }
   finally { document.removeEventListener("copy",handleCopy); }
   status.textContent = copied ? "Table copied." : "Clipboard access was blocked.";
-});
+}
+
+copy.addEventListener("click",copyTable);
+copyText?.addEventListener("click",copyAlignedText);
 render();
 
 function setupTimer() {

@@ -79,20 +79,22 @@ function copyTable() {
   writeClipboard(plain, rich.outerHTML, "Excel table copied.");
 }
 
+const textHeadings = [
+  "Position", "Sys BP mmHg", "Dia BP mmHg", "HR bpm",
+  "Δ Sys BP mmHg", "Δ Dia BP mmHg", "Δ HR bpm", "Symptoms"
+];
+
 function alignTextRows(rows) {
   const widths = rows[0].slice(0, -1).map((_, column) =>
     Math.max(...rows.map(row => row[column].length)));
-  return rows.map((row, rowIndex) => row.map((value, column) => {
-    if (column === row.length - 1) return value;
-    return rowIndex === 0 || column === 0
-      ? value.padEnd(widths[column])
-      : value.padStart(widths[column]);
-  }).join("  ")).join("\r\n");
+  return rows.map(row => row.map((value, column) =>
+    column === row.length - 1 ? value : value.padEnd(widths[column])
+  ).join("  ")).join("\r\n");
 }
 
 async function copyAlignedText() {
-  const rows = [...resultTable.rows].map(row => [...row.cells].map(cell =>
-    cell.textContent.replace(/\s+/g, " ").trim()));
+  const rows = [textHeadings, ...[...resultTable.tBodies[0].rows].map(row =>
+    [...row.cells].map(cell => cell.textContent.replace(/\s+/g, " ").trim()))];
   const plain = alignTextRows(rows);
   const message = "Aligned text copied.";
   try {

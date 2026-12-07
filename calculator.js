@@ -76,7 +76,7 @@ function copyTable() {
   for (const cell of rich.querySelectorAll("th,td")) {
     cell.style.cssText = "padding:4px 8px;border:1px solid #cad8dc;text-align:left";
   }
-  writeClipboard(plain, rich.outerHTML);
+  writeClipboard(plain, rich.outerHTML, "Excel table copied.");
 }
 
 function alignTextRows(rows) {
@@ -90,13 +90,20 @@ function alignTextRows(rows) {
   }).join("  ")).join("\r\n");
 }
 
-function copyAlignedText() {
-  const rows = [...resultTable.rows].map((row,index) => [...row.cells].map(cell =>
-    (index === 0 ? cell.firstChild.textContent : cell.textContent).replace(/\s+/g," ").trim()));
-  writeClipboard(alignTextRows(rows));
+async function copyAlignedText() {
+  const rows = [...resultTable.rows].map(row => [...row.cells].map(cell =>
+    cell.textContent.replace(/\s+/g, " ").trim()));
+  const plain = alignTextRows(rows);
+  const message = "Aligned text copied.";
+  try {
+    await navigator.clipboard.writeText(plain);
+    status.textContent = message;
+  } catch {
+    writeClipboard(plain, null, message);
+  }
 }
 
-function writeClipboard(plain, html) {
+function writeClipboard(plain, html, message) {
   let copied = false;
   function handleCopy(event) {
     if (!event.clipboardData) return;
@@ -109,7 +116,7 @@ function writeClipboard(plain, html) {
   try { document.execCommand("copy"); }
   catch { /* The browser can block clipboard access. */ }
   finally { document.removeEventListener("copy",handleCopy); }
-  status.textContent = copied ? "Table copied." : "Clipboard access was blocked.";
+  status.textContent = copied ? message : "Clipboard access was blocked.";
 }
 
 copy.addEventListener("click",copyTable);

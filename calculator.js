@@ -1,0 +1,78 @@
+"use strict";
+const form = document.getElementById("measurements");
+const inputRows = [...form.querySelectorAll("tbody tr")];
+const resultTable = document.getElementById("result-table");
+const copy = document.getElementById("copy-table");
+const status = document.getElementById("copy-status");
+
+function calculateRows(rows) {
+  const baseline = [null,null,null];
+  return rows.filter(row => row.values.some(value => value !== null)).map(({label,values}) => {
+    const deltas = values.map((value,index) => {
+      if (value === null) return null;
+      baseline[index] ??= value;
+      return value - baseline[index];
+    });
+    return {label,values,deltas};
+  });
+}
+
+function readMeasurement(input) {
+  return input.value !== "" && input.validity.valid && Number.isSafeInteger(input.valueAsNumber)
+    ? input.valueAsNumber : null;
+}
+
+function signed(delta) {
+  if (delta === null) return "—";
+  return delta > 0 ? "+" + delta : String(delta);
+}
+
+function render() {
+  status.textContent = "";
+  const results = calculateRows(inputRows.map(row => ({
+    label:row.querySelector("th").textContent,
+    values:[...row.querySelectorAll("input")].map(readMeasurement)
+  })));
+  resultTable.tBodies[0].replaceChildren(...results.map(({label,values,deltas}) => {
+    const tr = document.createElement("tr");
+    const th = document.createElement("th");
+    th.scope = "row";
+    th.textContent = label;
+    tr.append(th);
+    for (const text of [...values.map(n => n ?? "—"), ...deltas.map(signed)]) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      tr.append(td);
+    }
+    return tr;
+  }));
+  resultTable.hidden = !results.length;
+  document.getElementById("empty").hidden = !!results.length;
+  copy.disabled = !results.length;
+}
+
+form.addEventListener("input",render);
+form.addEventListener("submit",event => event.preventDefault());
+form.addEventListener("reset",() => queueMicrotask(render));
+copy.addEventListener("click",() => {
+  const plain = [...resultTable.rows].map((row,index) => [...row.cells]
+    .map(cell => index === 0 ? cell.innerText.replace(/\s+/g," ") : cell.textContent)
+    .join("\t")).join("\r\n");
+  const rich = resultTable.cloneNode(true);
+  for (const cell of rich.querySelectorAll("th,td")) {
+    cell.style.cssText = "padding:4px 8px;border:1px solid #cad8dc;text-align:left";
+  }
+  let copied = false;
+  function handleCopy(event) {
+    event.clipboardData.setData("text/plain",plain);
+    event.clipboardData.setData("text/html",rich.outerHTML);
+    event.preventDefault();
+    copied = true;
+  }
+  document.addEventListener("copy",handleCopy);
+  try { document.execCommand("copy"); }
+  catch { /* The browser can block clipboard access. */ }
+  finally { document.removeEventListener("copy",handleCopy); }
+  status.textContent = copied ? "Table copied." : "Clipboard access was blocked.";
+});
+render();

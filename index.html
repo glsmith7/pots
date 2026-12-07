@@ -1,374 +1,90 @@
 <!doctype html>
-<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>hEDS criteria calculator</title><style>
-:root {color-scheme:light; font: 17px/1.5 system-ui,sans-serif; background:#eef3f5; color:#16303a}
-* {box-sizing:border-box}
-body {margin:0}
-main {max-width:900px; margin:auto; padding:40px 20px}
-header {border-bottom:3px solid #08726e; margin-bottom:22px}
-h1 {font-size:clamp(1.8rem,5vw,2.5rem); line-height:1.12; margin:0}
-h2 {font-size:1.2rem; margin:0 0 14px}
-.results-heading {display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px}
-.results-heading h2 {margin:0 auto 0 0}
-.results-heading button {font-size:.82rem; padding:5px 8px}
-.results-heading button:disabled {opacity:.55; cursor:default}
-#copy-status:empty {margin:0}
-p {margin:10px 0}
-.layout {display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start}
-.card {background:white; border:1px solid #cad8dc; border-radius:14px; padding:20px}
-label {display:block; margin-top:14px; font-weight:650}
-input,select,button {font:inherit; border:1px solid #748e98; border-radius:7px; padding:8px 10px}
-input,select {width:100%; background:white; color:inherit}
-button {cursor:pointer; background:white; color:inherit}
-button[type=submit] {background:#08665f; border-color:#08665f; color:white; font-weight:700}
-@media (hover:hover) {
-  button:enabled:hover {background:#e5f4f2; border-color:#08665f}
-  button[type=submit]:enabled:hover {background:#074d49; border-color:#074d49}
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Serial blood pressure and heart rate tabulation.</title>
+<link rel="stylesheet" href="../common-calc-files/v1/shared.css">
+<style>
+main {max-width:980px}
+.measurement-layout {display:grid;gap:16px}
+.table-scroll {overflow-x:auto}
+table {width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td {padding:5px 9px;border-bottom:1px solid #d4e2e5}
+th small {display:block;font-weight:400;color:#425861}
+thead th {background:#eef6f6}
+tbody th {white-space:nowrap}
+#measurements td {width:27%}
+#measurements input {min-width:4rem;padding:5px 7px}
+#measurements input:invalid {border-color:#a01e1e}
+#result-table {min-width:640px}
+#result-table th:nth-child(5),#result-table td:nth-child(5) {border-left:2px solid #cad8dc}
+#results-title {align-self:center}
+@media(max-width:520px) {
+  main {padding-inline:10px}
+  .card {padding:12px}
+  th,td {padding-inline:4px}
 }
-button:enabled:active {background:#bde5df; border-color:#075e59; box-shadow:inset 0 2px 3px #16303a33}
-button[type=submit]:enabled:active {background:#063c39; border-color:#063c39}
-.results-heading button:enabled.copied {background:#08665f; border-color:#08665f; color:white}
-:focus-visible {outline:3px solid #166cb0; outline-offset:2px}
-.actions {display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
-.pair {display:grid; grid-template-columns:1fr 1fr; gap:10px}
-fieldset {border:0; padding:0; margin:14px 0 0; min-width:0}
-legend {padding:0; font-weight:650}
-.pair label {margin-top:3px}
-.hint,footer {font-size:.88rem; color:#425861}
-dl {margin:0}
-dt {font-size:.9rem; color:#425861}
-dd {font-size:1.3rem; font-weight:700; margin:0 0 14px; font-variant-numeric:tabular-nums}
-#outcome {font-size:1.65rem; line-height:1.2; color:#075e59}
-#results {border:1px solid #cad8dc; border-radius:8px; padding:14px; cursor:text}
-#milestones {margin:0; padding-left:1.4rem}
-#error {color:#a01e1e}
-footer {margin-top:20px}
-a {color:#075e59}
-[hidden] {display:none!important}
-@media (max-width:680px) {.layout {grid-template-columns:1fr} main {padding-top:25px}}
-
-.check {display:flex;align-items:start;gap:9px;font-weight:400;margin:7px 0}
-input[type=checkbox] {width:auto;accent-color:#08665f;margin-top:6px}
-table {width:100%;border-collapse:collapse}
-th,td {text-align:left;padding:7px 4px;border-bottom:1px solid #d4e2e5;vertical-align:top}
-.joints td {text-align:center}
-.joints th[scope=row] {font-weight:400}
-fieldset {border-top:1px solid #d4e2e5;padding-top:7px}
-legend {padding-right:7px}
-.source {font-size:.75rem;white-space:nowrap}
-summary {cursor:pointer;padding:4px 0}
-#results[data-state=met] {background:#e5f4ef}
-#results[data-state=not-met] {background:#fae8e5}
-#results[data-state=pending] {background:#fff3d9}
-#detail-list dt {font-weight:700;margin-top:10px}
-#detail-list dd {font-size:.9rem;font-weight:400;margin-bottom:4px}
-#detail-list ul {margin:3px 0;padding-left:21px}
-</style></head><body><main>
-<header><h1>Hypermobile Ehlers-Danlos syndrome</h1><p>2017 diagnostic criteria checklist</p></header>
-<noscript><p>Enable JavaScript to calculate results locally.</p></noscript>
-<div class="layout">
-<form class="card" id="form" autocomplete="off">
-<p class="hint">Select confirmed findings. All three criteria must be met.</p>
-<fieldset><legend>Criterion 1 · Generalized joint hypermobility</legend>
-<label for="cutoff">Biological maturity and age</label>
-<select id="cutoff" required><option value="">Select</option><option value="6">Not biologically mature · pediatric framework</option><option value="5">Biologically mature, age 50 or younger</option><option value="4">Biologically mature, over age 50</option></select>
-<p id="pediatric" class="hint" hidden>Use the pediatric hypermobility framework and reassess for hEDS at biological maturity. <a class="source" href="https://www.ehlers-danlos.com/diagnosis/" target="_blank" rel="noreferrer">see source</a></p>
-<table class="joints"><thead><tr><th scope="col">Beighton manoeuvre</th><th scope="col">Left</th><th scope="col">Right</th></tr></thead><tbody><tr><th scope="row">Little finger extends past 90° at the MCP joint</th><td><input id="j0l" type="checkbox" aria-label="Left: Little finger extends past 90° at the MCP joint"></td><td><input id="j0r" type="checkbox" aria-label="Right: Little finger extends past 90° at the MCP joint"></td></tr>
-<tr><th scope="row">Thumb reaches the flexor forearm</th><td><input id="j1l" type="checkbox" aria-label="Left: Thumb reaches the flexor forearm"></td><td><input id="j1r" type="checkbox" aria-label="Right: Thumb reaches the flexor forearm"></td></tr>
-<tr><th scope="row">Elbow extends more than 10°</th><td><input id="j2l" type="checkbox" aria-label="Left: Elbow extends more than 10°"></td><td><input id="j2r" type="checkbox" aria-label="Right: Elbow extends more than 10°"></td></tr>
-<tr><th scope="row">Knee extends more than 10°</th><td><input id="j3l" type="checkbox" aria-label="Left: Knee extends more than 10°"></td><td><input id="j3r" type="checkbox" aria-label="Right: Knee extends more than 10°"></td></tr></tbody></table>
-<label class="check"><input id="palms" type="checkbox"><span>Both palms flat on the floor with knees fully extended</span></label>
-<p>Beighton score · <strong id="live-score">0/9</strong> <a class="source" href="https://www.ehlers-danlos.com/wp-content/uploads/2022/11/hEDS-Dx-Criteria-checklist-1.pdf" target="_blank" rel="noreferrer">see source</a></p>
-<details id="history"><summary>Five-point hypermobility history</summary>
-<p class="hint">Two positive answers can support the criterion when the Beighton score is exactly one point below cutoff. <a class="source" href="https://www.ehlers-danlos.com/wp-content/uploads/2022/11/hEDS-Dx-Criteria-checklist-1.pdf" target="_blank" rel="noreferrer">see source</a></p>
-<label class="check"><input id="h0" type="checkbox"><span>Can or could put both palms flat on the floor with knees straight</span></label>
-<label class="check"><input id="h1" type="checkbox"><span>Can or could touch thumb to forearm</span></label>
-<label class="check"><input id="h2" type="checkbox"><span>Could do splits or contort as a child</span></label>
-<label class="check"><input id="h3" type="checkbox"><span>Shoulder or kneecap dislocated more than once as a child or teen</span></label>
-<label class="check"><input id="h4" type="checkbox"><span>Considers themself double-jointed</span></label></details>
-</fieldset>
-<fieldset><legend>Criterion 2 · At least two of A, B and C</legend>
-<details><summary>Feature A · Systemic findings</summary>
-<p class="hint">At least five of 12 findings. Either bilateral arachnodactyly sign counts as one finding. <a class="source" href="https://www.ehlers-danlos.com/wp-content/uploads/2022/11/hEDS-Dx-Criteria-checklist-1.pdf" target="_blank" rel="noreferrer">see source</a></p>
-<label class="check"><input id="a0" type="checkbox"><span>Unusually soft or velvety skin</span></label>
-<label class="check"><input id="a1" type="checkbox"><span>Mild skin hyperextensibility</span></label>
-<label class="check"><input id="a2" type="checkbox"><span>Unexplained striae at typical sites in adolescents, men or prepubertal women without major change in weight or body fat</span></label>
-<label class="check"><input id="a3" type="checkbox"><span>Bilateral piezogenic heel papules</span></label>
-<label class="check"><input id="a4" type="checkbox"><span>Recurrent or multiple abdominal hernias</span></label>
-<label class="check"><input id="a5" type="checkbox"><span>Atrophic scars at two or more sites without papyraceous or hemosideric scars</span></label>
-<label class="check"><input id="a6" type="checkbox"><span>Pelvic floor, rectal or uterine prolapse in a child, man or nulliparous woman without a known predisposition</span></label>
-<label class="check"><input id="a7" type="checkbox"><span>Dental crowding and high or narrow palate</span></label>
-<label class="check"><input id="a8" type="checkbox"><span>Arm span-to-height ratio ≥1.05</span></label>
-<label class="check"><input id="a9" type="checkbox"><span>At least mild mitral valve prolapse on echocardiography</span></label>
-<label class="check"><input id="a10" type="checkbox"><span>Aortic root dilatation with Z-score >+2</span></label>
-<label class="check"><input id="thumb-sign" type="checkbox"><span>Bilateral Steinberg thumb sign</span></label>
-<label class="check"><input id="wrist-sign" type="checkbox"><span>Bilateral Walker–Murdoch wrist sign</span></label>
-</details>
-<details><summary>Feature B · Family history</summary><label class="check"><input id="b" type="checkbox"><span>A first-degree relative independently meets hEDS criteria</span></label></details>
-<details><summary>Feature C · Pain and instability</summary>
-<label class="check"><input id="c0" type="checkbox"><span>Daily recurring musculoskeletal pain in at least two limbs for at least three months</span></label>
-<label class="check"><input id="c1" type="checkbox"><span>Widespread pain for at least three months</span></label>
-<label class="check"><input id="c2" type="checkbox"><span>Atraumatic dislocation or instability meeting the criteria below</span></label>
-<p class="hint">Instability qualifies with at least three atraumatic dislocations of one joint, at least two atraumatic dislocations in two different joints at different times, or medically confirmed atraumatic instability at two or more sites. <a class="source" href="https://www.ncbi.nlm.nih.gov/books/NBK1279/" target="_blank" rel="noreferrer">see source</a></p>
-</details></fieldset>
-<fieldset><legend>Criterion 3 · Exclusions</legend>
-<label for="acquired">Coexisting acquired connective tissue disorder</label>
-<select id="acquired" required><option value="">Select</option><option value="no">No</option><option value="yes">Yes</option><option value="unknown">Not yet established</option></select>
-<p class="hint">With an acquired connective tissue disorder, both A and B must qualify. Feature C cannot count. <a class="source" href="https://www.ehlers-danlos.com/wp-content/uploads/2022/11/hEDS-Dx-Criteria-checklist-1.pdf" target="_blank" rel="noreferrer">see source</a></p>
-<label for="e0">Unusual skin fragility is absent</label><select id="e0"><option value="">Not yet assessed</option><option value="yes">Confirmed</option><option value="no">Not met</option></select>
-<label for="e1">Other heritable or acquired connective tissue disorders have been assessed and alternative diagnoses excluded as applicable</label><select id="e1"><option value="">Not yet assessed</option><option value="yes">Confirmed</option><option value="no">Not met</option></select>
-<label for="e2">Other causes of hypotonia or connective tissue laxity have been excluded</label><select id="e2"><option value="">Not yet assessed</option><option value="yes">Confirmed</option><option value="no">Not met</option></select></fieldset>
-<div class="actions"><button type="submit">Calculate</button><button type="reset">Clear</button></div>
+</style>
+<script defer src="../common-calc-files/v1/navigation.js"></script>
+<script defer src="./calculator.js?v=a2fbb57"></script>
+</head>
+<body>
+<div class="calculator-shell">
+<nav class="calculator-menu card" aria-labelledby="calculator-menu-title">
+  <h2 id="calculator-menu-title">Calculators</h2>
+  <ul>
+    <li><a href="../bmi/">Body mass index</a></li>
+    <li><a href="../framingham/">Framingham risk</a></li>
+    <li><a href="../eds/">hEDS criteria</a></li>
+    <li><a href="../preg-calc/">Pregnancy dating</a></li>
+    <li><a href="../pots/" aria-current="page">Serial blood pressure and heart rate tabulation.</a></li>
+  </ul>
+</nav>
+<main>
+<header><h1>Serial blood pressure and heart rate tabulation.</h1><p>Record sequential measurements and compare them with the first available reading.</p></header>
+<noscript><p>Enable JavaScript to generate the results table locally.</p></noscript>
+<div class="measurement-layout">
+<form id="measurements" class="card" autocomplete="off">
+<h2 id="measurements-title">Measurements</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-labelledby="measurements-title">
+<table aria-labelledby="measurements-title">
+<thead><tr><th scope="col">Position or time</th><th scope="col">Systolic BP<small>mmHg</small></th><th scope="col">Diastolic BP<small>mmHg</small></th><th scope="col">Heart rate<small>bpm</small></th></tr></thead>
+<tbody>
+<tr><th scope="row">Supine</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="Supine, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="Supine, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="Supine, Heart rate"></td></tr>
+<tr><th scope="row">Sitting</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="Sitting, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="Sitting, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="Sitting, Heart rate"></td></tr>
+<tr><th scope="row">1 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="1 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="1 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="1 min, Heart rate"></td></tr>
+<tr><th scope="row">2 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="2 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="2 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="2 min, Heart rate"></td></tr>
+<tr><th scope="row">3 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="3 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="3 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="3 min, Heart rate"></td></tr>
+<tr><th scope="row">4 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="4 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="4 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="4 min, Heart rate"></td></tr>
+<tr><th scope="row">5 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="5 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="5 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="5 min, Heart rate"></td></tr>
+<tr><th scope="row">6 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="6 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="6 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="6 min, Heart rate"></td></tr>
+<tr><th scope="row">7 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="7 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="7 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="7 min, Heart rate"></td></tr>
+<tr><th scope="row">8 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="8 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="8 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="8 min, Heart rate"></td></tr>
+<tr><th scope="row">9 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="9 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="9 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="9 min, Heart rate"></td></tr>
+<tr><th scope="row">10 min</th><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="sbp" aria-label="10 min, Systolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="dbp" aria-label="10 min, Diastolic BP"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-measure="hr" aria-label="10 min, Heart rate"></td></tr>
+</tbody>
+</table>
+</div>
+<div class="actions"><button type="reset">Clear</button></div>
 </form>
-<section class="card" aria-labelledby="result-title"><div class="results-heading"><h2 id="result-title">Results</h2>
-<button id="copy-all" type="button" disabled>Copy all</button><button id="copy-text" type="button" disabled>Text only</button><button id="copy-short" type="button" disabled>Short</button><button id="download-word" type="button" disabled>Download Word</button></div>
+<section class="card" aria-labelledby="results-title">
+<div class="results-heading"><h2 id="results-title">Results</h2><button type="button" id="copy-table" disabled>Copy table</button></div>
+<p class="hint" id="empty">Enter a measurement to generate the table.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-labelledby="results-title">
+<table id="result-table" aria-labelledby="results-title" hidden>
+<thead><tr><th scope="col">Position or time</th><th scope="col">Systolic BP<small>mmHg</small></th><th scope="col">Diastolic BP<small>mmHg</small></th><th scope="col">Heart rate<small>bpm</small></th><th scope="col">Δ Systolic BP<small>mmHg</small></th><th scope="col">Δ Diastolic BP<small>mmHg</small></th><th scope="col">Δ Heart rate<small>bpm</small></th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="hint">Δ is the reading minus the first available value in that column, read from Supine down to 10 min. An em dash marks a missing value.</p>
 <p class="hint" id="copy-status" role="status"></p>
-<p id="empty" class="hint">Enter the assessment findings, then calculate.</p>
-<div id="results" aria-live="polite" hidden><h3 id="outcome"></h3><p class="hint" id="explanation"></p>
-<table id="result-table" aria-label="2017 criteria results"><thead><tr><th scope="col">Criterion</th><th scope="col">Result</th></tr></thead><tbody id="summary"></tbody></table>
-<h3>Calculation details</h3><dl id="detail-list"></dl>
-</div></section></div>
-<footer><p>Calculations run on this device. The page does not save or transmit your entries. Use at your own risk. This is not a substitute for medical advice or expertise.</p>
-<p>2017 international criteria · <a class="source" href="https://www.ehlers-danlos.com/wp-content/uploads/2022/11/hEDS-Dx-Criteria-checklist-1.pdf" target="_blank" rel="noreferrer">see source</a>. Pediatric assessment · <a class="source" href="https://www.ehlers-danlos.com/diagnosis/" target="_blank" rel="noreferrer">see source</a>.</p></footer>
-</main><script>
-"use strict";
-const data = {"checklist":"https://www.ehlers-danlos.com/wp-content/uploads/2022/11/hEDS-Dx-Criteria-checklist-1.pdf","pediatric":"https://www.ehlers-danlos.com/diagnosis/","joint":["Little finger extends past 90° at the MCP joint","Thumb reaches the flexor forearm","Elbow extends more than 10°","Knee extends more than 10°"],"hist":["Can or could put both palms flat on the floor with knees straight","Can or could touch thumb to forearm","Could do splits or contort as a child","Shoulder or kneecap dislocated more than once as a child or teen","Considers themself double-jointed"],"systemic":["Unusually soft or velvety skin","Mild skin hyperextensibility","Unexplained striae at typical sites in adolescents, men or prepubertal women without major change in weight or body fat","Bilateral piezogenic heel papules","Recurrent or multiple abdominal hernias","Atrophic scars at two or more sites without papyraceous or hemosideric scars","Pelvic floor, rectal or uterine prolapse in a child, man or nulliparous woman without a known predisposition","Dental crowding and high or narrow palate","Arm span-to-height ratio ≥1.05","At least mild mitral valve prolapse on echocardiography","Aortic root dilatation with Z-score >+2"],"family":"A first-degree relative independently meets hEDS criteria","complications":["Daily recurring musculoskeletal pain in at least two limbs for at least three months","Widespread pain for at least three months","Atraumatic dislocation or instability meeting the criteria below"],"exclusions":["Unusual skin fragility is absent","Other heritable or acquired connective tissue disorders have been assessed and alternative diagnoses excluded as applicable","Other causes of hypotonia or connective tissue laxity have been excluded"]};
-function saveWordReport(rows, filename) {
-  const palette = [];
-  function index(value) {
-    const rgb = value.startsWith("#") ? value.slice(1).match(/../g).map(n => parseInt(n,16))
-      : (value.match(/\d+/g) || []).slice(0,3).map(Number);
-    if (rgb.length !== 3) return 0;
-    const color = "\\red" + rgb[0] + "\\green" + rgb[1] + "\\blue" + rgb[2] + ";";
-    if (!palette.includes(color)) palette.push(color);
-    return palette.indexOf(color) + 1;
-  }
-
-  function escape(text) {
-    return text.replace(/[\\{}]|[^\x20-\x7e]/g, char => {
-      if (/[\\{}]/.test(char)) return "\\" + char;
-      const unit = char.charCodeAt(0);
-      return "\\u" + (unit > 32767 ? unit - 65536 : unit) + "?";
-    });
-  }
-
-  const body = rows.map(({text,size,color,after,bold,bullet,source,panel}) => {
-    const fill = panel ? index(panel) : 0;
-    const shade = fill ? "\\shading10000\\cfpat" + fill + "\\cbpat" + fill : "";
-    const link = source ? ' {\\field{\\*\\fldinst HYPERLINK "' + escape(source) +
-      '"}{\\fldrslt{\\ul\\fs16\\cf' + index("#075e59") + ' see source}}}' : "";
-    return "\\pard\\sa" + after * 20 + shade + (bullet ? "\\li360\\fi-240\\tx360" : "") +
-      "\\f0\\fs" + size * 2 + "\\cf" + index(color) + " " + (bullet ? "\\bullet\\tab " : "") +
-      (bold ? "{\\b " + escape(text) + "}" : escape(text)) + link + "\\par";
-  }).join("\n");
-
-  const rtf = "{\\rtf1\\ansi\\deff0\\uc1{\\fonttbl{\\f0\\fswiss Calibri;}}{\\colortbl;" +
-    palette.join("") + "}\n" + body + "\n}";
-  const url = URL.createObjectURL(new Blob([rtf], {type:"application/rtf"}));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-
-const byId = id => document.getElementById(id);
-const form = byId("form");
-const value = id => byId(id).value;
-const checked = id => byId(id).checked;
-const selected = (prefix, items) => items.filter((_,i) => checked(prefix+i));
-const buttons = {"copy-all":"all","copy-text":"text","copy-short":"short","download-word":"word"};
-let report, highlight;
-
-function beighton() {
-  const findings = [];
-  data.joint.forEach((joint,i) => {
-    if (checked("j"+i+"l")) findings.push("Left · "+joint);
-    if (checked("j"+i+"r")) findings.push("Right · "+joint);
-  });
-  if (checked("palms")) findings.push("Both palms flat on the floor");
-  return findings;
-}
-
-function evaluate(p) {
-  const historical = p.beighton === p.cutoff - 1 && p.history >= 2;
-  const c1 = p.beighton >= p.cutoff || historical;
-  const a = p.systemic >= 5;
-  const c = p.complications >= 1 && p.acquired === "no";
-  const featureTotal = Number(a) + Number(p.family) + Number(c);
-  const pendingC = p.complications >= 1 && p.acquired === "unknown";
-  const c2 = featureTotal >= 2 ? "Met" : pendingC && featureTotal === 1 ? "Pending" : "Not met";
-  const c3 = p.exclusions.includes("no") ? "Not met" :
-    p.exclusions.every(x => x === "yes") && p.acquired !== "unknown" ? "Met" : "Pending";
-  const status = !c1 || c2 === "Not met" || c3 === "Not met" ? "not-met"
-    : c2 === "Pending" || c3 === "Pending" ? "pending" : "met";
-  return {historical,c1,a,c,featureTotal,c2,c3,status};
-}
-
-function syncForm() {
-  const score = beighton().length;
-  const cutoff = Number(value("cutoff"));
-  byId("live-score").textContent = score + "/9";
-  byId("pediatric").hidden = cutoff !== 6;
-  byId("acquired").required = cutoff !== 6;
-  if ((cutoff === 4 || cutoff === 5) && score === cutoff - 1) byId("history").open = true;
-}
-
-function reset() {
-  report = null;
-  byId("results").hidden = true;
-  byId("empty").hidden = false;
-  byId("copy-status").textContent = "";
-  for (const id of Object.keys(buttons)) byId(id).disabled = true;
-}
-
-function buildReport() {
-  const cutoff = Number(value("cutoff"));
-  const exam = beighton();
-  if (cutoff === 6) return {
-    status:"pending", title:"Use the pediatric hypermobility framework",
-    explanation:"Beighton score " + exam.length + "/9. Reassess for hEDS after biological maturity.",
-    criteria:[], details:[["Beighton manoeuvres present",exam]], source:data.pediatric
-  };
-  const history = selected("h",data.hist);
-  const systemic = selected("a",data.systemic);
-  const signs = [["thumb-sign","thumb"],["wrist-sign","wrist"]].filter(([id])=>checked(id)).map(([,label])=>label);
-  if (signs.length) systemic.push("Arachnodactyly · bilateral " + signs.join(" and ") + " sign" + (signs.length > 1 ? "s, counted once" : ""));
-  const complications = selected("c",data.complications);
-  const acquired = value("acquired");
-  const exclusions = data.exclusions.map((_,i)=>value("e"+i));
-  const family = checked("b");
-  const e = evaluate({cutoff,beighton:exam.length,history:history.length,systemic:systemic.length,
-    family,complications:complications.length,acquired,exclusions});
-  const note = acquired === "yes" ? "Feature C excluded because of acquired connective tissue disease."
-    : acquired === "unknown" ? "Acquired connective tissue disease status is unknown. Feature C cannot yet be counted." : "";
-  return {
-    status:e.status,
-    title:{met:"Meets the 2017 hEDS criteria","not-met":"2017 hEDS criteria not met",pending:"Assessment incomplete"}[e.status],
-    explanation:note || (e.status === "met" ? "All three criteria are met." : "All three criteria must be met for hEDS."),
-    criteria:[
-      ["1 · Generalized joint hypermobility",(e.c1 ? "Met" : "Not met") + " · " + exam.length + "/9, cutoff " + cutoff + (e.historical ? " · supported by " + history.length + "/5 history items" : "")],
-      ["2 · Features A, B and C",e.c2 + " · " + e.featureTotal + "/3 features qualify (2 required)"],
-      ["3 · Exclusions",e.c3 + " · " + exclusions.filter(x=>x==="yes").length + "/3 confirmed"]
-    ],
-    details:[
-      ["Criterion 1 · Beighton and history",[...(exam.length ? exam : ["No Beighton findings selected"]),"Positive history items: "+history.length+"/5",...history]],
-      ["Feature A · " + systemic.length + "/12 (" + (e.a ? "met" : "5 required") + ")",systemic],
-      ["Feature B · " + (family ? "Met" : "Not met"),family ? [data.family] : []],
-      ["Feature C · " + (e.c ? "Met" : "Not counted"),[...complications,...(note ? [note] : [])]],
-      ["Criterion 3 · Exclusions",data.exclusions.map((x,i)=>x+" · "+({yes:"Confirmed",no:"Not met","":"Not yet assessed"}[exclusions[i]]))]
-    ],
-    source:data.checklist
-  };
-}
-
-function element(tag,text) {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
-function render() {
-  report = buildReport();
-  const box = byId("results");
-  box.dataset.state = report.status;
-  byId("outcome").textContent = report.title;
-  byId("explanation").textContent = report.explanation;
-  byId("summary").replaceChildren();
-  for (const [name,result] of report.criteria) {
-    const row = byId("summary").insertRow();
-    row.insertCell().textContent = name;
-    row.insertCell().textContent = result;
-  }
-  byId("result-table").hidden = !report.criteria.length;
-  const dl = byId("detail-list");
-  dl.replaceChildren();
-  for (const [label,findings] of report.details) {
-    const content = element("dd");
-    if (findings.length) {
-      const list = element("ul");
-      list.append(...findings.map(x=>element("li",x)));
-      content.append(list);
-    } else content.textContent = "No findings selected.";
-    dl.append(element("dt",label),content);
-  }
-  byId("empty").hidden = true;
-  box.hidden = false;
-  for (const id of Object.keys(buttons)) byId(id).disabled = false;
-}
-
-function copy(mode,button) {
-  if (!report) return;
-  const rows = [];
-  const add = (text,size=11,bold=false,bullet=false,source="") =>
-    rows.push({text,size,color:size===18 ? "#075e59" : "#16303a",after:bullet ? 2 : 5,bold,bullet,source});
-  add(report.title,18,true);
-  add(report.explanation);
-  for (const [name,result] of report.criteria) add(name+" · "+result);
-  if (mode !== "short") {
-    add("Calculation details",13,true);
-    for (const [label,findings] of report.details) {
-      add(label,11,true);
-      for (const finding of findings) add(finding,11,false,true);
-    }
-  }
-  add("Diagnostic framework",10,false,false,report.source);
-  if (mode === "word") {
-    saveWordReport(rows,"heds-criteria-results.rtf");
-    byId("copy-status").textContent = "Word file downloaded.";
-    return;
-  }
-  const rich = element("div");
-  for (const row of rows) {
-    const line = element("p");
-    line.style.margin = "0 0 "+row.after+"pt";
-    const span = element(row.bold ? "strong" : "span",(row.bullet ? "• " : "")+row.text);
-    span.style.cssText = "font-family:Calibri,Arial,sans-serif;font-size:"+row.size+"pt;color:"+row.color;
-    line.append(span);
-    if (row.source) {
-      const link = element("a","see source");
-      link.href = row.source;
-      link.style.fontSize = "8pt";
-      line.append(" ",link);
-    }
-    rich.append(line);
-  }
-  const plain = rows.map(row=>(row.bullet ? "• " : "")+row.text+(row.source ? " · "+row.source : "")).join("\r\n");
-  let copied = false;
-  function handle(event) {
-    if (!event.clipboardData) return;
-    event.clipboardData.setData("text/plain",plain);
-    if (mode !== "text") event.clipboardData.setData("text/html",rich.outerHTML);
-    event.preventDefault();
-    copied = true;
-  }
-  document.addEventListener("copy",handle);
-  try { document.execCommand("copy"); }
-  catch { /* The browser can block clipboard access. */ }
-  finally { document.removeEventListener("copy",handle); }
-  byId("copy-status").textContent = copied ? "Copied." : "Clipboard access was blocked.";
-  clearTimeout(highlight);
-  for (const id of Object.keys(buttons)) byId(id).classList.remove("copied");
-  if (copied) {
-    button.classList.add("copied");
-    highlight = setTimeout(()=>button.classList.remove("copied"),1200);
-  }
-}
-
-form.addEventListener("change",()=>{
-  syncForm();
-  if (report && form.checkValidity()) render();
-  else if (report) reset();
-});
-form.addEventListener("submit",event=>{event.preventDefault();render();});
-form.addEventListener("reset",()=>{
-  reset();
-  queueMicrotask(syncForm);
-});
-for (const [id,mode] of Object.entries(buttons)) {
-  const button = byId(id);
-  button.addEventListener("click",()=>copy(mode,button));
-}
-</script></body></html>
+</section>
+</div>
+<footer><p>Measurements are processed on this device. The page does not save or transmit your entries.</p>
+<p class="last-updated">Last updated <time datetime="2026-12-07T05:26:57.927Z">Dec 6, 2026, 22:26 MST</time></p></footer>
+</main>
+</div>
+</body>
+</html>

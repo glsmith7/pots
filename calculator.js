@@ -7,13 +7,14 @@ const status = document.getElementById("copy-status");
 
 function calculateRows(rows) {
   const baseline = [null,null,null];
-  return rows.filter(row => row.values.some(value => value !== null)).map(({label,values}) => {
+  return rows.filter(row => row.symptoms || row.values.some(value => value !== null))
+    .map(({label,values,symptoms}) => {
     const deltas = values.map((value,index) => {
       if (value === null) return null;
       baseline[index] ??= value;
       return value - baseline[index];
     });
-    return {label,values,deltas};
+    return {label,values,deltas,symptoms};
   });
 }
 
@@ -31,9 +32,10 @@ function render() {
   status.textContent = "";
   const results = calculateRows(inputRows.map(row => ({
     label:row.querySelector("th").textContent,
-    values:[...row.querySelectorAll("input")].map(readMeasurement)
+    values:[...row.querySelectorAll("[data-measure]")].map(readMeasurement),
+    symptoms: row.querySelector("[data-symptoms]")?.value.trim() ?? ""
   })));
-  resultTable.tBodies[0].replaceChildren(...results.map(({label,values,deltas}) => {
+  resultTable.tBodies[0].replaceChildren(...results.map(({label,values,deltas,symptoms}) => {
     const tr = document.createElement("tr");
     const th = document.createElement("th");
     th.scope = "row";
@@ -44,6 +46,10 @@ function render() {
       td.textContent = text;
       tr.append(td);
     }
+    const notes = document.createElement("td");
+    notes.className = "symptom-cell";
+    notes.textContent = symptoms || "—";
+    tr.append(notes);
     return tr;
   }));
   resultTable.hidden = !results.length;
@@ -55,10 +61,14 @@ form.addEventListener("input",render);
 form.addEventListener("submit",event => event.preventDefault());
 form.addEventListener("reset",() => queueMicrotask(render));
 copy.addEventListener("click",() => {
-  const plain = [...resultTable.rows].map((row,index) => [...row.cells]
+  const rich = resultTable.cloneNode(true);
+  for (const notes of rich.querySelectorAll(".symptom-cell")) {
+    const text = notes.textContent.replace(/\s+/g, " ").trim();
+    notes.textContent = /^[=+@-]/.test(text) ? "'" + text : text;
+  }
+  const plain = [...rich.rows].map((row,index) => [...row.cells]
     .map(cell => index === 0 ? cell.innerText.replace(/\s+/g," ") : cell.textContent)
     .join("\t")).join("\r\n");
-  const rich = resultTable.cloneNode(true);
   for (const cell of rich.querySelectorAll("th,td")) {
     cell.style.cssText = "padding:4px 8px;border:1px solid #cad8dc;text-align:left";
   }
